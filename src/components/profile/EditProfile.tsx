@@ -66,7 +66,7 @@ export default function EditProfile({
 
     try {
       toast.loading('이미지 업로드 중...');
-      const imageUrl = await boardApi.postUploadToCloudinary(file, folderPath);
+      const imageUrl = await boardApi.postUploadToS3(file, folderPath);
       setProfileImageUrl(imageUrl);
       toast.dismiss();
       toast.success('이미지 업로드 완료!');
