@@ -97,29 +97,66 @@ export const boardApi = {
     }
   },
 
-  // cloudinary 파일 업로드
-  postUploadToCloudinary: async (
+  // S3 Presigned URL로 파일 업로드
+  postUploadToS3: async (
     file: File,
     folderPath: string,
   ): Promise<string> => {
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('upload_preset', 'HelloTiTae');
-    formData.append('folder', folderPath);
-    const res = await fetch(
-      'https://api.cloudinary.com/v1_1/dabzsbpbw/image/upload',
-      {
-        method: 'POST',
-        body: formData,
-      },
-    );
+    // 1. 파일 확장자 추출
+    const fileExtension = file.name.split('.').pop() || 'jpeg';
 
-    if (!res.ok) {
-      throw new Error('Cloudinary 업로드 실패');
+    // 2. 확장자에 따라 Content-Type 결정 (백엔드와 동일)
+    const getContentType = (extension: string): string => {
+      switch (extension.toLowerCase()) {
+        case 'jpg':
+        case 'jpeg':
+          return 'image/jpeg';
+        case 'png':
+          return 'image/png';
+        case 'gif':
+          return 'image/gif';
+        case 'webp':
+          return 'image/webp';
+        default:
+          return 'application/octet-stream';
+      }
+    };
+
+    const contentType = getContentType(fileExtension);
+
+    // 3. 백엔드에서 presigned URL 요청
+    const presignedRes = await fetch(`${API}/api/s3/presigned-url?extension=${fileExtension}`, {
+      method: 'GET',
+      headers: {
+        Accept: 'application/json',
+      },
+      credentials: 'include',
+    });
+
+    if (!presignedRes.ok) {
+      throw new Error('Presigned URL 획득 실패');
     }
 
-    const data = await res.json();
-    return data.secure_url;
+    const response = await presignedRes.json();
+    const presignedUrl = response.presignedUrl;
+    const fileUrl = presignedUrl.split('?')[0]; // 쿼리 파라미터 제거
+
+    // 4. Presigned URL로 S3에 파일 업로드
+    // API 명세: Content-Type과 Content-Length 헤더 필수
+    const uploadRes = await fetch(presignedUrl, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': contentType,
+      },
+      body: file,
+    });
+
+    if (!uploadRes.ok) {
+      throw new Error('S3 업로드 실패');
+    }
+
+    // 4. 파일 URL 반환
+    return fileUrl;
   },
 
   // 커뮤니티 로그인 유저 정보 조회

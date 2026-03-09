@@ -171,7 +171,7 @@ export default function PostWriteForm({
       newPreviews.push({ original: localPreview });
 
       try {
-        const imageUrl = await boardApi.postUploadToCloudinary(
+        const imageUrl = await boardApi.postUploadToS3(
           file,
           folderPath,
         );

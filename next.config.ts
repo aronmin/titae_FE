@@ -1,13 +1,18 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
-    domains: ['res.cloudinary.com', 'lh3.googleusercontent.com'],
+    domains: ['res.cloudinary.com', 'lh3.googleusercontent.com', process.env.NEXT_PUBLIC_S3_HOSTNAME || ''].filter(Boolean),
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: 'kogtlmeeslyrdhjfakbj.supabase.co',
+        hostname: 'xpctogiwaisbggehzqjz.supabase.co',
         pathname: '/**',
       },
+      {
+        protocol: 'https',
+        hostname: process.env.NEXT_PUBLIC_S3_HOSTNAME || '',
+        pathname: '/**',
+      }
     ],
   },
   // async rewrites() {
